@@ -240,7 +240,10 @@ std::string dbus_get_property(DBusConnection *const connection, const char *devi
                                                     &error);
     if (dbus_error_is_set(&error))
     {
-        printf("Could not send dbus message\nError: %s\n", error.message);
+        if (0 != strcmp(error.name, DBUS_ERROR_INVALID_ARGS))
+        {
+            printf("Could not send dbus message\nError: %s\n", error.message);
+        }
         dbus_error_free(&error);
         goto clean_up;
     }
