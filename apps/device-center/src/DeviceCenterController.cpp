@@ -97,6 +97,7 @@ void DeviceCenterController::_applySnapshot(const QByteArray& data) {
     _dsee = s.value("dsee").toBool(); _speakToChat = s.value("speakToChat").toBool();
     _adaptiveVolume = s.value("adaptiveVolume").toBool(); _autoPowerOff = s.value("autoPowerOff").toInt();
     _codec = _connected && valid("codec") ? s.value("codec").toString("Unknown") : "Unknown";
+    _firmware = _connected && valid("firmware") ? s.value("firmware").toString("Unknown") : "Unknown";
     emit stateChanged(); emit capabilitiesChanged();
 }
 
