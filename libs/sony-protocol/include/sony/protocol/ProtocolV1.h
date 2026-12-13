@@ -45,6 +45,8 @@ public:
     bool getAdaptiveVolume() override;
     void setAdaptiveVolume(bool enabled) override;
 
+    std::optional<UpdateParams> updateParams() override;
+
     // V1-specific surround & positioning commands
     void setVpt(int preset);
     void setSoundPosition(int preset);

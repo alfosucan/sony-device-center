@@ -344,3 +344,43 @@ TEST_CASE("ProtocolV1: unsupported features throw Unsupported", "[protocol][v1]"
     REQUIRE_THROWS_AS(v1.getAutoPowerOff(), SonyException);
     REQUIRE(fake.sentCount() == 0);
 }
+
+TEST_CASE("ProtocolV1: updateParams queries per-field inquired types", "[protocol][v1]")
+{
+    ReplyingFakeTransport fake;
+    SonyProtocolSession session(&fake);
+    session.connect("11:22:33:44:55:66");
+
+    ProtocolV1 v1(session);
+
+    // Distinct sequence per reply: the session drops repeated data sequences
+    // as duplicates.
+    uint8_t seq = 1;
+    const auto strField = [&seq](uint8_t type, const std::string& s) {
+        std::vector<uint8_t> p = {0x37, type, static_cast<uint8_t>(s.size())};
+        p.insert(p.end(), s.begin(), s.end());
+        return SonyFrame{ .type = DataType::DataMdr, .sequence = seq++, .payload = p };
+    };
+    const auto byteField = [&seq](uint8_t type, uint8_t v) {
+        return SonyFrame{ .type = DataType::DataMdr, .sequence = seq++, .payload = {0x37, type, v} };
+    };
+
+    // One reply group per outgoing request, in query order.
+    fake.queueReply({ SonyFrame{ .type = DataType::Ack, .sequence = 0 }, strField(0x02, "HP002") });
+    fake.queueReply({ SonyFrame{ .type = DataType::Ack, .sequence = 0 }, strField(0x03, "WH-1000XM4_0000") });
+    fake.queueReply({ SonyFrame{ .type = DataType::Ack, .sequence = 0 }, strField(0x04, "US") });
+    fake.queueReply({ SonyFrame{ .type = DataType::Ack, .sequence = 0 }, strField(0x05, "en") });
+    fake.queueReply({ SonyFrame{ .type = DataType::Ack, .sequence = 0 }, strField(0x06, "SER") });
+    fake.queueReply({ SonyFrame{ .type = DataType::Ack, .sequence = 0 }, byteField(0x08, 0x50) });
+    fake.queueReply({ SonyFrame{ .type = DataType::Ack, .sequence = 0 }, byteField(0x0A, 0x30) });
+
+    auto p = v1.updateParams();
+    REQUIRE(p.has_value());
+    REQUIRE(p->categoryId == "HP002");
+    REQUIRE(p->serviceId == "WH-1000XM4_0000");
+    REQUIRE(p->nationCode == "US");
+    REQUIRE(p->language == "en");
+    REQUIRE(p->serialNumber == "SER");
+    REQUIRE(p->batteryThreshold == 0x50);
+    REQUIRE(p->batteryThresholdInterrupt == 0x30);
+}

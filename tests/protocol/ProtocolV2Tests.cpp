@@ -320,3 +320,52 @@ TEST_CASE("ProtocolV2: WF-1000XM4 collects TWS records after an aggregate reply"
         CHECK_FALSE(state.caseBattery);
     }
 }
+
+TEST_CASE("ProtocolV2: updateParams probes 0x36 and parses RET_PARAM fields", "[protocol][v2]")
+{
+    ReplyingFakeTransport fake;
+    SonyProtocolSession session(&fake);
+    session.connect("11:22:33:44:55:66");
+
+    ProtocolV2 v2(session);
+
+    // RET 0x37 <subtype 0x02> length-prefixed: categoryId, serviceId,
+    // nationCode, language, serialNumber, two threshold bytes, uniqueId.
+    std::vector<uint8_t> payload = {0x37, 0x02};
+    const auto addStr = [&payload](const std::string& s) {
+        payload.push_back(static_cast<uint8_t>(s.size()));
+        payload.insert(payload.end(), s.begin(), s.end());
+    };
+    addStr("CAT1");
+    addStr("SVC1");
+    addStr("US");
+    addStr("en");
+    addStr("SER123");
+    payload.insert(payload.end(), {0x50, 0x30});
+    addStr("");
+
+    fake.queueReply({
+        SonyFrame{ .type = DataType::Ack, .sequence = 0 },
+        SonyFrame{ .type = DataType::DataMdr, .sequence = 1, .payload = payload },
+    });
+
+    auto params = v2.updateParams();
+    REQUIRE(params.has_value());
+    REQUIRE(params->categoryId == "CAT1");
+    REQUIRE(params->serviceId == "SVC1");
+    REQUIRE(params->nationCode == "US");
+    REQUIRE(params->language == "en");
+    REQUIRE(params->serialNumber == "SER123");
+    REQUIRE(params->batteryThreshold == 0x50);
+    REQUIRE(params->uniqueId.empty());
+
+    bool found36 = false;
+    for (const auto& frameBytes : fake.sentFrames()) {
+        auto decoded = FrameCodec::decode(frameBytes);
+        if (decoded.type == DataType::DataMdr && decoded.payload.size() == 2 &&
+            decoded.payload[0] == 0x36 && decoded.payload[1] == 0x02) {
+            found36 = true;
+        }
+    }
+    REQUIRE(found36);
+}

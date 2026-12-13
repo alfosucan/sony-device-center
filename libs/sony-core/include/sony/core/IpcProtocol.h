@@ -19,6 +19,7 @@ enum class IpcCommandType {
     Dsee,
     AutoPowerOff,
     Status,
+    FirmwareCheck,
     Unknown
 };
 

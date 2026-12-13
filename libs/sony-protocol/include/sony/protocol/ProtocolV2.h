@@ -51,6 +51,8 @@ public:
     bool getAdaptiveVolume() override;
     void setAdaptiveVolume(bool enabled) override;
 
+    std::optional<UpdateParams> updateParams() override;
+
 private:
     SonyProtocolSession& _session;
     std::mutex _mutex;

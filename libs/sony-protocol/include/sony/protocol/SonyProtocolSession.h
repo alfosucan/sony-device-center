@@ -2,9 +2,9 @@
 
 #include "DataType.h"
 #include "FrameCodec.h"
-#include "SonyFrame.h"
 #include "sony/transport/ITransport.h"
 #include "sony/transport/SonyError.h"
+#include "SonyFrame.h"
 
 #include <atomic>
 #include <chrono>
@@ -41,11 +41,8 @@ public:
     void send(const SonyFrame& frame, std::chrono::milliseconds timeout = std::chrono::milliseconds(2000));
 
     // Send a request and await matching response frame (skipping unrelated notifications and ACK)
-    SonyFrame sendAndAwaitResponse(
-        const SonyFrame& request,
-        uint8_t retOpcode,
-        int retSubtype = -1,
-        std::chrono::milliseconds timeout = std::chrono::milliseconds(2000));
+    SonyFrame sendAndAwaitResponse(const SonyFrame& request, uint8_t retOpcode, int retSubtype = -1,
+                                   std::chrono::milliseconds timeout = std::chrono::milliseconds(2000));
 
     // Register a callback for unsolicited notifications
     void onNotification(NotificationCallback callback);

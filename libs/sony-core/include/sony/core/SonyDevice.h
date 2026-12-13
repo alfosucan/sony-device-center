@@ -9,6 +9,7 @@
 
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -40,6 +41,8 @@ public:
     [[nodiscard]] protocol::DeviceStateSnapshot snapshot() const;
 
     [[nodiscard]] protocol::DeviceEventDispatcher& events() noexcept;
+
+    [[nodiscard]] std::optional<protocol::UpdateParams> getUpdateParams();
 
     // Refresh state from device
     void refreshAll();

@@ -1,6 +1,8 @@
 #pragma once
 
 #include "SemanticTypes.h"
+#include "UpdateParams.h"
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -44,6 +46,10 @@ public:
 
     virtual bool getAdaptiveVolume() = 0;
     virtual void setAdaptiveVolume(bool enabled) = 0;
+
+    [[nodiscard]] virtual std::optional<UpdateParams> updateParams() {
+        return std::nullopt;
+    }
 };
 
 } // namespace sony::protocol

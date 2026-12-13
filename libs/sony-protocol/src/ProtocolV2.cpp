@@ -1,5 +1,6 @@
 #include "sony/protocol/ProtocolV2.h"
 #include "ProtocolHelpers.h"
+#include "UpdateParamQuery.h"
 #include "NoiseControlCodec.h"
 #include <algorithm>
 
@@ -341,6 +342,10 @@ void ProtocolV2::setAdaptiveVolume(bool enabled) {
         static_cast<uint8_t>(enabled ? 0x00 : 0x01)
     };
     _session.send(SonyFrame{ .type = DataType::DataMdr, .payload = std::move(payload) });
+}
+
+std::optional<UpdateParams> ProtocolV2::updateParams() {
+    return detail::queryUpdateParamsV2(_session);
 }
 
 } // namespace sony::protocol

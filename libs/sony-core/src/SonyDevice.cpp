@@ -2,6 +2,7 @@
 #include "sony/protocol/DeviceProfileRegistry.h"
 #include "sony/protocol/ProtocolV1.h"
 #include "sony/protocol/ProtocolV2.h"
+#include "sony/protocol/UpdateParams.h"
 #include "sony/transport/Logger.h"
 
 namespace sony::core {
@@ -137,7 +138,7 @@ void SonyDevice::_setupSession() {
     } else {
         _protocol = std::make_unique<protocol::ProtocolV2>(*_session, _capabilities.tenBandEqualizer,
                                                            _capabilities.noiseControlLayout,
-            _profile.model == protocol::SonyModel::WF1000XM4);
+                                                           _profile.model == protocol::SonyModel::WF1000XM4);
     }
 
     _session->onNotification([this](const protocol::SonyFrame& frame) {
@@ -165,6 +166,13 @@ void SonyDevice::_onNotification(const protocol::SonyFrame& frame) {
     _dispatcher.dispatch(protocol::DeviceStateChanged{updated});
 }
 
+std::optional<protocol::UpdateParams> SonyDevice::getUpdateParams() {
+    if (!_protocol) {
+        return std::nullopt;
+    }
+    return _protocol->updateParams();
+}
+
 void SonyDevice::refreshAll() {
     refreshBattery();
     refreshNoiseControl();
@@ -182,7 +190,7 @@ void SonyDevice::refreshBattery() {
         {
             std::lock_guard lock(_stateMutex);
             _state.battery = bat;
-        _markSuccess("battery");
+            _markSuccess("battery");
         }
         _dispatcher.dispatch(protocol::BatteryChanged{bat});
         _dispatcher.dispatch(protocol::DeviceStateChanged{snapshot()});
@@ -218,7 +226,7 @@ void SonyDevice::refreshEqualizer() {
         {
             std::lock_guard lock(_stateMutex);
             _state.equalizer = eq;
-        _markSuccess("equalizer");
+            _markSuccess("equalizer");
         }
         _dispatcher.dispatch(protocol::EqualizerChanged{eq});
         _dispatcher.dispatch(protocol::DeviceStateChanged{snapshot()});

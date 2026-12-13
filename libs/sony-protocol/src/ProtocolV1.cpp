@@ -1,5 +1,6 @@
 #include "sony/protocol/ProtocolV1.h"
 #include "ProtocolHelpers.h"
+#include "UpdateParamQuery.h"
 
 #include <algorithm>
 #include <chrono>
@@ -322,6 +323,10 @@ void ProtocolV1::setSoundPosition(int preset) {
         static_cast<uint8_t>(preset)
     };
     _session.send(SonyFrame{ .type = DataType::DataMdr, .payload = std::move(payload) });
+}
+
+std::optional<UpdateParams> ProtocolV1::updateParams() {
+    return detail::queryUpdateParamsV1(_session);
 }
 
 } // namespace sony::protocol

@@ -86,6 +86,8 @@ IpcCommand IpcProtocol::parseCommand(std::string_view line) {
         cmd.type = IpcCommandType::AutoPowerOff;
     } else if (verb == "status") {
         cmd.type = IpcCommandType::Status;
+    } else if (verb == "fwcheck") {
+        cmd.type = IpcCommandType::FirmwareCheck;
     }
 
     if (tokens.size() > 1) {
@@ -203,6 +205,39 @@ IpcResponse IpcProtocol::execute(const IpcCommand& cmd, IDeviceService& service)
 
             resp.success = true;
             resp.message = dev->name();
+            resp.data = oss.str();
+            return resp;
+        }
+
+        case IpcCommandType::FirmwareCheck: {
+            // Direct/daemon paths may not have refreshed the firmware field yet;
+            // advance the settings steps (step 4 reads it) until it arrives.
+            if (snap->firmware.empty()) {
+                for (int i = 0; i < 8; ++i) {
+                    dev->refreshSettingsStep();
+                    snap = dev->snapshot();
+                    if (!snap->firmware.empty()) {
+                        break;
+                    }
+                }
+            }
+            std::ostringstream oss;
+            oss << "Model: " << dev->name() << "\n"
+                << "CurrentFirmware: " << (snap->firmware.empty() ? "Unknown" : snap->firmware) << "\n";
+            if (auto params = dev->getUpdateParams()) {
+                oss << "CategoryId: " << params->categoryId << "\n"
+                    << "ServiceId: " << params->serviceId << "\n"
+                    << "NationCode: " << params->nationCode << "\n"
+                    << "Language: " << params->language << "\n"
+                    << "SerialNumber: " << params->serialNumber << "\n";
+                if (params->batteryThreshold) {
+                    oss << "BatteryThreshold: " << (int)*params->batteryThreshold << "\n";
+                }
+            } else {
+                oss << "UpdateParams: unavailable\n";
+            }
+            resp.success = true;
+            resp.message = "Firmware check data";
             resp.data = oss.str();
             return resp;
         }
